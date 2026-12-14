@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <RootNamespace>DotnetVltx.Cli</RootNamespace>
+    <AssemblyName>vltx</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- dotnet tool install -g dotnet-vltx -->
+  <PropertyGroup Label="Package">
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>vltx</ToolCommandName>
+    <PackageId>dotnet-vltx</PackageId>
+    <Description>The vltx CLI for .NET: init a vault, add, replace, list, get and delete secrets encrypted with RSA in a file you can commit. A port of @brpvieira/vltx, same file format.</Description>
+    <PackageTags>vltx;secrets;vault;cli;rsa;dotnet-tool</PackageTags>
+  </PropertyGroup>
+
+  <!--
+    The standalone binaries of a release (scripts/publish-binaries.sh): one file, no .NET needed.
+    dotnet publish -f net10.0 -r <rid> -p:Standalone=true
+  -->
+  <PropertyGroup Condition="'$(Standalone)' == 'true'">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../DotnetVltx/DotnetVltx.csproj" />
+    <InternalsVisibleTo Include="DotnetVltx.Tests" />
+  </ItemGroup>
+
+</Project>
