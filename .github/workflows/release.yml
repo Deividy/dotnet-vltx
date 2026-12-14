@@ -1,0 +1,73 @@
+name: release
+
+# A tag is a release: scripts/release.sh creates and pushes it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: The tag is the version
+        run: |
+          version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME, but Directory.Build.props has $version (use scripts/release.sh)"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - run: scripts/test.sh
+      - run: scripts/interop.sh
+      - run: scripts/pack.sh
+      - run: scripts/publish-binaries.sh
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/release-notes.sh "$VERSION" > notes.md
+          cat >> notes.md <<NOTES
+
+          ## Install
+
+          \`\`\`bash
+          dotnet add package DotnetVltx --version $VERSION      # the library
+          dotnet tool install -g dotnet-vltx --version $VERSION # the CLI
+          curl -fsSL https://raw.githubusercontent.com/Deividy/dotnet-vltx/main/install.sh | sh
+          \`\`\`
+
+          The binaries below are standalone (no .NET needed); \`SHA256SUMS\` has their checksums.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md \
+            dist/bin/vltx-* dist/bin/SHA256SUMS dist/nuget/*.nupkg
+
+      # Without the secret the release is only on GitHub.
+      - name: NuGet
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::notice::no NUGET_API_KEY secret: the packages were not published to NuGet"
+            exit 0
+          fi
+          dotnet nuget push "dist/nuget/*.nupkg" --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json --skip-duplicate
