@@ -319,8 +319,8 @@ scripts/release.sh patch        # test, bump, tag, push; CI does the rest (or mi
 A release is a tag: `scripts/release.sh` bumps the version, moves the notes of
 [CHANGELOG.md](CHANGELOG.md) under it, commits, tags and pushes. The
 [release workflow](.github/workflows/release.yml) then builds the binaries,
-creates the GitHub release and, with a `NUGET_API_KEY` secret in the repo,
-publishes `DotnetVltx` and `dotnet-vltx` to NuGet.
+creates the GitHub release and publishes `DotnetVltx` and `dotnet-vltx` to
+NuGet (trusted publishing; no API key stored anywhere).
 
 .NET 8 and 10. No dependency but `Microsoft.Extensions.Configuration`.
 

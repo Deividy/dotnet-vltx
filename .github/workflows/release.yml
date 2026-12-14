@@ -6,7 +6,8 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: write   # the GitHub release
+  id-token: write   # NuGet trusted publishing (no API key stored anywhere)
 
 env:
   DOTNET_NOLOGO: true
@@ -60,14 +61,17 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md \
             dist/bin/vltx-* dist/bin/SHA256SUMS dist/nuget/*.nupkg
 
-      # Without the secret the release is only on GitHub.
+      # Trusted publishing: nuget.org trusts this repo and this workflow file (the policy is in the NuGet
+      # account, "Trusted Publishing"), and gives a key that lasts for this run only.
+      - name: NuGet login
+        id: nuget
+        uses: NuGet/login@v1
+        with:
+          user: deividy
+
       - name: NuGet
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
         run: |
-          if [ -z "$NUGET_API_KEY" ]; then
-            echo "::notice::no NUGET_API_KEY secret: the packages were not published to NuGet"
-            exit 0
-          fi
           dotnet nuget push "dist/nuget/*.nupkg" --api-key "$NUGET_API_KEY" \
             --source https://api.nuget.org/v3/index.json --skip-duplicate
