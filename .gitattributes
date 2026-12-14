@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.sh text eol=lf
+
+# written by the vltx CLI: compared byte for byte in the tests
+tests/**/Fixtures/* -text

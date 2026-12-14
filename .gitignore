@@ -1,0 +1,15 @@
+bin/
+obj/
+dist/
+TestResults/
+*.user
+.vs/
+.idea/
+.vscode/
+.DS_Store
+
+# private keys never go to git (the ones of the tests are test keys)
+.vltx.rsa
+*.rsa
+!tests/**/Fixtures/*.rsa
+.env

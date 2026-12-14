@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DotnetVltx/DotnetVltx.csproj" />
+    <Project Path="src/DotnetVltx.Cli/DotnetVltx.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DotnetVltx.Tests/DotnetVltx.Tests.csproj" />
+  </Folder>
+</Solution>
