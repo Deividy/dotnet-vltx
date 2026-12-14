@@ -15,8 +15,8 @@
 
   <PropertyGroup Label="Package">
     <Authors>Deividy Metheler Zachetti</Authors>
-    <Copyright>Copyright (c) 2026 Deividy Metheler Zachetti. vltx: Copyright (c) 2026 Bernardo Vieira.</Copyright>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Copyright>Copyright (c) 2026 Deividy Metheler Zachetti, Bernardo Vieira</Copyright>
+    <PackageLicenseExpression>ISC</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/Deividy/dotnet-vltx</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Deividy/dotnet-vltx</RepositoryUrl>

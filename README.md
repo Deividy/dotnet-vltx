@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/Deividy/dotnet-vltx/actions/workflows/ci.yml/badge.svg)](https://github.com/Deividy/dotnet-vltx/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/v/DotnetVltx.svg)](https://www.nuget.org/packages/DotnetVltx)
-[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![license](https://img.shields.io/badge/license-ISC-blue.svg)](LICENSE)
 
 [vltx](https://github.com/brpvieira/vltx) for .NET. Your secrets, encrypted with
 RSA, in a file you can commit; the library to read them in your app, and the
@@ -20,9 +20,8 @@ cookie salt... and they end up in a `.env` that someone sends over chat, in a
 CI variable nobody remembers who set, or (we have all seen it) in the repo, in
 clear.
 
-[vltx](https://github.com/brpvieira/vltx), by
-[Bernardo Vieira](https://github.com/brpvieira), solves it in the simplest way
-I know: an RSA key pair. The **public key** lives in the vault file with the
+[vltx](https://github.com/brpvieira/vltx) solves it in the simplest way I
+know: an RSA key pair. The **public key** lives in the vault file with the
 encrypted secrets, so anyone on the team can add a secret. The **private key**
 stays on the machines that run the app, and only it reads them.
 
@@ -326,11 +325,9 @@ NuGet (trusted publishing; no API key stored anywhere).
 
 ## Credits
 
-[vltx](https://github.com/brpvieira/vltx) is the work of
-[Bernardo Vieira](https://github.com/brpvieira): the idea, the format, the API
-and the CLI are his (ISC license). This is the port; if it's useful to you, go
-give the original a star.
+A port of [vltx](https://github.com/brpvieira/vltx), by Bernardo Vieira: same
+format, same API, same CLI.
 
 ## License
 
-MIT; do whatever you want with it.
+ISC, as the original; do whatever you want with it.

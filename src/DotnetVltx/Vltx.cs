@@ -15,7 +15,7 @@ namespace DotnetVltx;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A .NET port of <see href="https://github.com/brpvieira/vltx">vltx</see> by Bernardo Vieira, with the same
+/// A .NET port of <see href="https://github.com/brpvieira/vltx">vltx</see>, with the same
 /// file format and the same names: a vault written by one is read by the other.
 /// </para>
 /// <para>

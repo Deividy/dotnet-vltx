@@ -193,7 +193,7 @@ internal static class Cli {
             {keyFile}
             {common}
             vltx {Version} (.NET) - https://github.com/Deividy/dotnet-vltx
-            A port of vltx by Bernardo Vieira - https://github.com/brpvieira/vltx
+            A port of https://github.com/brpvieira/vltx
             """;
     }
 }

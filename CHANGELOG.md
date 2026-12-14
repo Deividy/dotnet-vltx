@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- ISC license, as the original (1.0.0 was MIT).
+
 ## 1.0.0 (2026-12-14)
 
 The first release: [vltx](https://github.com/brpvieira/vltx) 2.0 in .NET.
