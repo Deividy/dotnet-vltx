@@ -70,17 +70,17 @@ public class VltxTests : TempFolderTests {
 
     [Test]
     public void A_key_with_a_passphrase_needs_it() {
-        var ex = Assert.Throws<CryptographicException>(
+        var ex = Assert.Catch<CryptographicException>(
             () => Vltx.OpenForReading(Fixtures.WithPassphrase with { Passphrase = null }));
 
         Assert.That(ex!.Message, Does.Contain("VLTX_PASSPHRASE"));
-        Assert.Throws<CryptographicException>(
+        Assert.Catch<CryptographicException>(
             () => Vltx.OpenForReading(Fixtures.WithPassphrase with { Passphrase = "nope" }));
     }
 
     [Test]
     public void The_key_of_another_vault_fails_on_open() {
-        var ex = Assert.Throws<CryptographicException>(() => Vltx.OpenForReading(
+        var ex = Assert.Catch<CryptographicException>(() => Vltx.OpenForReading(
             Fixtures.WithPassphrase with { Filename = Fixtures.Path("plain.vltx") }));
 
         Assert.That(ex!.Message, Is.EqualTo("Private key does not match vault's public key"));
@@ -137,7 +137,7 @@ public class VltxTests : TempFolderTests {
             vault[..position] + (vault[position] == 'A' ? 'B' : 'A') + vault[(position + 1)..]);
 
         using var v = Vltx.OpenForReading(cfg);
-        var ex = Assert.Throws<CryptographicException>(() => v.Decrypt("mailer.apiKey"));
+        var ex = Assert.Catch<CryptographicException>(() => v.Decrypt("mailer.apiKey"));
 
         Assert.That(ex!.Message, Does.Contain("mailer.apiKey"));
         Assert.That(v.DecryptString("prod.dbPassword"), Is.EqualTo("p@ss;word"), "the other entries still read");

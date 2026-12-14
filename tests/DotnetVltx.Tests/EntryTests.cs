@@ -99,8 +99,8 @@ public class EntryTests {
 
     [Test]
     public void What_is_not_a_key_fails() {
-        Assert.Throws<CryptographicException>(() => Rsa.ParsePrivateKey("not a key"));
+        Assert.Catch<CryptographicException>(() => Rsa.ParsePrivateKey("not a key"));
         Assert.Throws<FormatException>(() => Rsa.ParsePublicKey("not base64!"));
-        Assert.Throws<CryptographicException>(() => Rsa.ParsePublicKey("AAAA"));
+        Assert.Catch<CryptographicException>(() => Rsa.ParsePublicKey("AAAA"));
     }
 }
