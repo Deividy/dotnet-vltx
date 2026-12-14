@@ -121,10 +121,57 @@ public class CliTests : TempFolderTests {
     }
 
     [Test]
+    public void A_value_after_two_dashes_is_never_an_option() {
+        var cfg = Fixtures.Copy(Folder);
+
+        Assert.That(Run("add", "-f", cfg.Filename!, "--", "flag", "--help"), Is.Zero);
+        Assert.That(Stdout, Is.EqualTo("Added: flag\n"));
+        Assert.That(Run("replace", "-f", cfg.Filename!, "--", "flag", "--version"), Is.Zero);
+        Assert.That(Run("get", "-f", cfg.Filename!, "-k", cfg.PrivateKeyFilename!, "flag"), Is.Zero);
+        Assert.That(Stdout, Is.EqualTo("--version\n"));
+    }
+
+    [Test]
+    public void An_empty_value_is_a_value() {
+        var cfg = Fixtures.Copy(Folder);
+
+        Assert.That(Run("add", "empty", "", "-f", cfg.Filename!), Is.Zero);
+        Assert.That(Run("get", "empty", "-f", cfg.Filename!, "-k", cfg.PrivateKeyFilename!), Is.Zero);
+        Assert.That(Stdout, Is.EqualTo("\n"));
+    }
+
+    [Test]
+    public void Init_on_a_vault_of_another_key_fails_and_changes_nothing() {
+        var cfg = Fixtures.Copy(Folder);
+        var before = File.ReadAllText(cfg.Filename!);
+
+        Assert.That(Run("init", "-f", cfg.Filename!, "-k", InFolder("new.rsa")), Is.EqualTo(1));
+        Assert.That(Stderr, Does.Contain("Private key does not match vault's public key"));
+        Assert.That(File.ReadAllText(cfg.Filename!), Is.EqualTo(before));
+    }
+
+    [Test]
+    public void The_variables_say_where_the_vault_is() {
+        var cfg = Fixtures.Copy(Folder);
+        var saved = (Environment.GetEnvironmentVariable("VLTX_FILE"), Environment.GetEnvironmentVariable("VLTX_KEY_FILE"));
+        try {
+            Environment.SetEnvironmentVariable("VLTX_FILE", cfg.Filename);
+            Environment.SetEnvironmentVariable("VLTX_KEY_FILE", cfg.PrivateKeyFilename);
+
+            Assert.That(Run("get", "prod.dbPassword"), Is.Zero);
+            Assert.That(Stdout, Is.EqualTo("p@ss;word\n"));
+            Assert.That(Run("get", "prod.dbPassword", "-f", InFolder("nope.vltx")), Is.EqualTo(1), "an option wins");
+        } finally {
+            Environment.SetEnvironmentVariable("VLTX_FILE", saved.Item1);
+            Environment.SetEnvironmentVariable("VLTX_KEY_FILE", saved.Item2);
+        }
+    }
+
+    [Test]
     public void Help_and_version() {
         Assert.That(Run("--help"), Is.Zero);
         Assert.That(Stdout, Does.Contain("vltx <command> [options]").And.Contain("vltx replace <key> <value>")
-            .And.Contain("https://github.com/brpvieira/vltx"));
+            .And.Contain("https://github.com/Deividy/dotnet-vltx"));
 
         Assert.That(Run("get", "-h"), Is.Zero);
         Assert.That(Stdout, Does.StartWith("vltx get <key>").And.Contain("--passphrase"));

@@ -81,6 +81,35 @@ public class SetupTests : TempFolderTests {
     }
 
     [Test]
+    public void Setup_from_several_threads_gives_one_vault() {
+        var vaults = new Vltx[32];
+
+        Parallel.For(0, vaults.Length, i => vaults[i] = Vltx.Setup(Fixtures.Plain));
+
+        Assert.That(vaults.Distinct().Count(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Setup_with_a_key_that_cannot_be_read_keeps_nothing() {
+        Assert.Catch<System.Security.Cryptography.CryptographicException>(
+            () => Vltx.Setup(Fixtures.WithPassphrase with { Passphrase = "nope" }));
+
+        Assert.That(Vltx.Remove("vltx"), Is.Null);
+        Assert.That(Vltx.Setup(Fixtures.WithPassphrase).DecryptString("prod.dbPassword"), Is.EqualTo("p@ss;word"));
+    }
+
+    [Test]
+    public void A_dotenv_value_can_have_an_equals_sign_and_the_last_one_wins() {
+        File.WriteAllText(InFolder(".env"), "URL=postgres://u:p@h/db?a=b&c=d\nSAME=1\nSAME=2\n=nothing\n");
+
+        var values = DotEnv.Parse(InFolder(".env"));
+
+        Assert.That(values, Has.Count.EqualTo(2));
+        Assert.That(values["URL"], Is.EqualTo("postgres://u:p@h/db?a=b&c=d"));
+        Assert.That(values["SAME"], Is.EqualTo("2"));
+    }
+
+    [Test]
     public void The_dotenv_file_is_loaded_into_the_environment() {
         Environment.SetEnvironmentVariable("VLTX_FILE", "already set");
         File.WriteAllText(InFolder(".env"), """

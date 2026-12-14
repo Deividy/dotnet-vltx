@@ -297,6 +297,115 @@ public class VltxTests : TempFolderTests {
         Assert.That(File.Exists(InFolder(".vltx")), Is.False);
     }
 
+    // -- the file ---------------------------------------------------------------------------------------
+
+    [Test]
+    public void Keys_are_written_as_json_stringify_writes_them() {
+        using var v = Vltx.OpenForWriting(Fixtures.Copy(Folder));
+        v.Clear();
+        v.Set("ção \"q\" \\ / + <>&' \u2028 \t é€😀", "value");
+
+        // JSON.stringify of the same key, by Node.
+        Assert.That(v.ToJson(), Does.Contain("        \"ção \\\"q\\\" \\\\ / + <>&' \u2028 \\t é€😀\": \""));
+    }
+
+    [Test]
+    public void Any_key_and_any_value_come_back([Values("", " ", "línea 1\nline 2\t\"quoted\" \\ 😀", "{vltx:x}")] string value) {
+        var cfg = Fixtures.Copy(Folder);
+        const string key = "a key: with \"quotes\", a \\ and 😀";
+
+        using (var v = Vltx.OpenForWriting(cfg)) {
+            v.Set(key, value).Write();
+        }
+
+        using var read = Vltx.OpenForReading(cfg);
+        Assert.That(read.DecryptString(key), Is.EqualTo(value));
+    }
+
+    [Test]
+    public void Write_replaces_the_file_and_leaves_nothing_behind() {
+        var cfg = Fixtures.Copy(Folder);
+
+        using var v = Vltx.OpenForWriting(cfg);
+        v.Set("new", "secret").Write();
+
+        Assert.That(Directory.GetFiles(Folder).Select(Path.GetFileName), Is.EqualTo(new[] { ".vltx" }));
+        Assert.That(File.ReadAllText(cfg.Filename!), Is.EqualTo(v.ToJson()));
+        Assert.That(File.ReadAllBytes(cfg.Filename!)[0], Is.EqualTo((byte) '{'), "no BOM");
+    }
+
+    [Test]
+    public void Write_follows_a_link_to_the_vault() {
+        if (OperatingSystem.IsWindows()) {
+            Assert.Ignore("links need a privilege on Windows");
+        }
+
+        var cfg = Fixtures.Copy(Folder);
+        var link = InFolder("link.vltx");
+        File.CreateSymbolicLink(link, cfg.Filename!);
+
+        using var v = Vltx.OpenForWriting(new VltxConfig { Filename = link });
+        v.Set("through.link", "secret").Write();
+
+        Assert.That(new FileInfo(link).LinkTarget, Is.Not.Null, "still a link");
+        Assert.That(File.ReadAllText(cfg.Filename!), Does.Contain("through.link"));
+    }
+
+    [Test]
+    public void Write_can_go_to_another_file() {
+        using var v = Vltx.OpenForReading(Fixtures.Plain);
+
+        v.Write(InFolder("copy.vltx"));
+
+        Assert.That(File.ReadAllText(InFolder("copy.vltx")), Is.EqualTo(File.ReadAllText(Fixtures.Path("plain.vltx"))));
+    }
+
+    [Test]
+    public void A_vault_without_keys_is_not_written() {
+        using var v = new Vltx(new VltxConfig { Filename = InFolder("empty.vltx") });
+
+        Assert.That(v.CanEncrypt, Is.False);
+        Assert.Throws<InvalidOperationException>(() => v.Set("key", "value"));
+        Assert.Throws<InvalidOperationException>(() => v.Write());
+        Assert.That(File.Exists(InFolder("empty.vltx")), Is.False);
+    }
+
+    [Test]
+    public void Reading_what_is_not_a_vault_leaves_the_vault_as_it_was() {
+        var bad = InFolder("bad.vltx");
+        var badEntry = File.ReadAllText(Fixtures.Path("passphrase.vltx")).Replace("\"mailer.apiKey\": \"", "\"mailer.apiKey\": \"!");
+        File.WriteAllText(bad, badEntry);
+
+        using var v = Vltx.OpenForReading(Fixtures.Plain);
+        Assert.Throws<InvalidDataException>(() => v.Read(bad));
+
+        Assert.That(v.KeyPairMatches, Is.True, "the public key of the bad file was not taken");
+        Assert.That(v.DecryptString("prod.dbPassword"), Is.EqualTo("p@ss;word"));
+        Assert.Throws<FormatException>(() => v.Load(new Dictionary<string, string> { ["a"] = "not an entry" }));
+        Assert.That(v.Size, Is.EqualTo(3));
+    }
+
+    [Test]
+    public void Init_refuses_a_vault_of_another_key() {
+        var cfg = Fixtures.Copy(Folder);
+        var before = File.ReadAllText(cfg.Filename!);
+
+        var ex = Assert.Catch<CryptographicException>(() => Vltx.Init(cfg.Filename!, Fixtures.WithPassphrase));
+
+        Assert.That(ex!.Message, Is.EqualTo("Private key does not match vault's public key"));
+        Assert.That(File.ReadAllText(cfg.Filename!), Is.EqualTo(before));
+    }
+
+    [Test]
+    public void Resolves_references_side_by_side() {
+        using var v = Vltx.OpenForReading(Fixtures.Plain);
+
+        Assert.That(v.Resolve("{vltx:prod.dbPassword}{vltx:prod.dbPassword}"), Is.EqualTo("p@ss;wordp@ss;word"));
+        Assert.That(v.Resolve("{vltx:prod.dbPassword} {not a reference} }"), Is.EqualTo("p@ss;word {not a reference} }"));
+        Assert.Throws<KeyNotFoundException>(() => v.Resolve("{vltx:}"));
+        Assert.Throws<KeyNotFoundException>(() => v.Resolve("{vltx:PROD.DBPASSWORD}"), "case-sensitive");
+    }
+
     // -- references -------------------------------------------------------------------------------------
 
     [Test]
