@@ -334,9 +334,3 @@ give the original a star.
 ## License
 
 MIT; do whatever you want with it.
-
----
-
-*May the speedy force be with you.* ✌️
-
-[youtube.com/ligeiro](https://youtube.com/ligeiro)
