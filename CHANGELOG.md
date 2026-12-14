@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0 (2026-12-14)
+
 Same version as the vltx it reads and writes.
 
 - The package is `Vltx` now (`dotnet add package Vltx`); `DotnetVltx` stays at 1.0.0. The code does

@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- The version of the library, the tool and the binaries. scripts/release.sh bumps it. -->
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
 
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
