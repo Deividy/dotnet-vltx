@@ -2,8 +2,6 @@ using System.Reflection;
 
 namespace DotnetVltx.Cli;
 
-// Port of src/bin/cli.ts of https://github.com/brpvieira/vltx: the same commands and options.
-
 /// <summary>What the command line asks for.</summary>
 internal sealed record Arguments {
     public string Command { get; init; } = "";
@@ -11,6 +9,8 @@ internal sealed record Arguments {
     public string? KeyFile { get; init; }
     public bool Passphrase { get; init; }
     public int Verbose { get; init; } = 1;
+    public bool Help { get; init; }
+    public bool Version { get; init; }
     public string? Key { get; init; }
     public string? Value { get; init; }
 }
@@ -44,22 +44,23 @@ internal static class Cli {
 
     public static int Run(string[] args) {
         try {
-            if (args.Contains("--version")) {
+            if (args.Length == 0) {
+                Console.WriteLine(Help());
+                Log.Error("Please specify a command.");
+                return 1;
+            }
+
+            var arguments = Parse(args);
+            if (arguments.Version) {
                 Console.WriteLine(Version);
                 return 0;
             }
 
-            if (args.Length == 0 || args.Contains("--help") || args.Contains("-h")) {
-                Console.WriteLine(Help(args.FirstOrDefault(arg => s_commands.ContainsKey(arg))));
-                if (args.Length == 0) {
-                    Log.Error("Please specify a command.");
-                    return 1;
-                }
-
+            if (arguments.Help) {
+                Console.WriteLine(Help(arguments.Command));
                 return 0;
             }
 
-            var arguments = Parse(args);
             Log.SetLogLevel(arguments.Verbose);
             return s_commands[arguments.Command].Handler(arguments);
         } catch (UsageException ex) {
@@ -118,9 +119,19 @@ internal static class Cli {
                             : throw new UsageException("--verbose takes a number: debug = 3, info = 2, warn = 1, silent = 0"),
                     };
                     break;
+                case "--help" or "-h":
+                    arguments = arguments with { Help = true };
+                    break;
+                case "--version":
+                    arguments = arguments with { Version = true };
+                    break;
                 default:
                     throw new UsageException($"Unknown argument: {name}");
             }
+        }
+
+        if (arguments.Help || arguments.Version) {
+            return arguments with { Command = positionals.FirstOrDefault(s_commands.ContainsKey) ?? "" };
         }
 
         if (positionals.Count == 0) {
@@ -166,7 +177,7 @@ internal static class Cli {
                   --version     Show version number
             """;
 
-        if (command is not null && s_commands.TryGetValue(command, out var spec)) {
+        if (!string.IsNullOrEmpty(command) && s_commands.TryGetValue(command, out var spec)) {
             return $"""
                 vltx {spec.Usage}
 
@@ -192,8 +203,7 @@ internal static class Cli {
             {vaultFile}
             {keyFile}
             {common}
-            vltx {Version} (.NET) - https://github.com/Deividy/dotnet-vltx
-            A port of https://github.com/brpvieira/vltx
+            vltx {Version} - https://github.com/Deividy/dotnet-vltx
             """;
     }
 }

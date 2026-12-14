@@ -2,8 +2,6 @@ using System.Globalization;
 
 namespace DotnetVltx.Cli;
 
-// Port of src/bin/helpers.ts of https://github.com/brpvieira/vltx
-
 internal static class Helpers {
     private const int DateLength = 19; // 'YYYY-MM-DD HH:MM:SS'
 

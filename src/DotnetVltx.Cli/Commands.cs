@@ -2,8 +2,6 @@ using System.Text;
 
 namespace DotnetVltx.Cli;
 
-// Port of src/bin/commands.ts of https://github.com/brpvieira/vltx
-
 internal static class Commands {
     public static int InitHandler(Arguments argv) {
         var cfg = ResolveConfig(argv);
