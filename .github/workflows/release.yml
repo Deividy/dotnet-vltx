@@ -51,7 +51,7 @@ jobs:
           ## Install
 
           \`\`\`bash
-          dotnet add package DotnetVltx --version $VERSION      # the library
+          dotnet add package Vltx --version $VERSION            # the library
           dotnet tool install -g dotnet-vltx --version $VERSION # the CLI
           curl -fsSL https://raw.githubusercontent.com/Deividy/dotnet-vltx/main/install.sh | sh
           \`\`\`

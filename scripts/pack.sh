@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs the NuGet packages into dist/nuget: DotnetVltx (the library) and dotnet-vltx (the `vltx` tool).
+# Packs the NuGet packages into dist/nuget: Vltx (the library) and dotnet-vltx (the `vltx` tool).
 #
 #   scripts/pack.sh
 set -euo pipefail

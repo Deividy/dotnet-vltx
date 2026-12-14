@@ -2,7 +2,17 @@
 
 ## Unreleased
 
-- ISC license, as the original (1.0.0 was MIT).
+Same version as the vltx it reads and writes.
+
+- The package is `Vltx` now (`dotnet add package Vltx`); `DotnetVltx` stays at 1.0.0. The code does
+  not change: `using DotnetVltx;`.
+- ISC license.
+- `Write` never leaves half a vault (written aside, then moved over it), and refuses a vault with no
+  public key.
+- `Init` on a vault that exists refuses a key that is not its key, instead of saying it is fine.
+- `Setup` from several threads gives one vault.
+- Keys are written exactly as `JSON.stringify` writes them, whatever is in them.
+- CLI: after `--` everything is a key or a value, `--help` included.
 
 ## 1.0.0 (2026-12-14)
 

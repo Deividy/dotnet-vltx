@@ -10,7 +10,7 @@
 
   <PropertyGroup Label="Package">
     <IsPackable>true</IsPackable>
-    <PackageId>DotnetVltx</PackageId>
+    <PackageId>Vltx</PackageId>
     <Description>vltx for .NET: secrets encrypted with RSA in a file you can commit, read in your app or as {vltx:key} references in your settings. A port of @brpvieira/vltx, same file format.</Description>
     <PackageTags>vltx;secrets;vault;configuration;rsa;aspnetcore</PackageTags>
     <IncludeSymbols>true</IncludeSymbols>

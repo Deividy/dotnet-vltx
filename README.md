@@ -1,7 +1,7 @@
 # dotnet-vltx
 
 [![ci](https://github.com/Deividy/dotnet-vltx/actions/workflows/ci.yml/badge.svg)](https://github.com/Deividy/dotnet-vltx/actions/workflows/ci.yml)
-[![NuGet](https://img.shields.io/nuget/v/DotnetVltx.svg)](https://www.nuget.org/packages/DotnetVltx)
+[![NuGet](https://img.shields.io/nuget/v/Vltx.svg)](https://www.nuget.org/packages/Vltx)
 [![license](https://img.shields.io/badge/license-ISC-blue.svg)](LICENSE)
 
 [vltx](https://github.com/brpvieira/vltx) for .NET. Your secrets, encrypted with
@@ -52,7 +52,7 @@ It's `System.Security.Cryptography` and a JSON file.
 The library:
 
 ```bash
-dotnet add package DotnetVltx
+dotnet add package Vltx
 ```
 
 The CLI, as a dotnet tool:
@@ -318,7 +318,7 @@ scripts/release.sh patch        # test, bump, tag, push; CI does the rest (or mi
 A release is a tag: `scripts/release.sh` bumps the version, moves the notes of
 [CHANGELOG.md](CHANGELOG.md) under it, commits, tags and pushes. The
 [release workflow](.github/workflows/release.yml) then builds the binaries,
-creates the GitHub release and publishes `DotnetVltx` and `dotnet-vltx` to
+creates the GitHub release and publishes `Vltx` and `dotnet-vltx` to
 NuGet (trusted publishing; no API key stored anywhere).
 
 .NET 8 and 10. No dependency but `Microsoft.Extensions.Configuration`.
