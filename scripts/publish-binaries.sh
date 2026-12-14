@@ -39,7 +39,11 @@ for rid in $rids; do
     rm -rf "$stage"
 done
 
-(cd "$out" && shasum -a 256 vltx-* > SHA256SUMS)
+if command -v sha256sum >/dev/null 2>&1; then
+    (cd "$out" && sha256sum vltx-* > SHA256SUMS)
+else
+    (cd "$out" && shasum -a 256 vltx-* > SHA256SUMS)
+fi
 
 echo
 ls -lh "$out"
