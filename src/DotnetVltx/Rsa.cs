@@ -2,8 +2,6 @@ using System.Security.Cryptography;
 
 namespace DotnetVltx;
 
-// Port of src/core/rsa.ts of https://github.com/brpvieira/vltx
-
 /// <summary>The RSA keys of a vault.</summary>
 /// <remarks>
 /// The private key is PKCS#8 PEM (with a passphrase: encrypted with AES-256-CBC). The public key, as it is in

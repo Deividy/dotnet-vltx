@@ -2,7 +2,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace DotnetVltx;
 
-/// <summary><c>{vltx:key}</c> references in the settings of an app (not in the original: .NET only).</summary>
+/// <summary><c>{vltx:key}</c> references in the settings of an app.</summary>
 public static class VltxConfigurationExtensions {
     /// <summary>
     /// Replaces every <c>{vltx:key}</c> in the settings with that secret of the vault, e.g.

@@ -4,8 +4,6 @@ using System.Text;
 
 namespace DotnetVltx;
 
-// Port of src/core/entry.ts of https://github.com/brpvieira/vltx
-//
 // An entry is base64 of: 1 byte prefix, createdOn and modifiedOn (int64 big-endian, milliseconds since
 // epoch), then the raw payload.
 //

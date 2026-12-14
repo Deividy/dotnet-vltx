@@ -1,7 +1,7 @@
 namespace DotnetVltx;
 
 /// <summary>
-/// The options of a vault: the vault file, the private key and a logger. As <c>VltxConfig</c> of vltx.
+/// The options of a vault: the vault file, the private key and a logger.
 /// </summary>
 public sealed record VltxConfig {
     /// <summary>The vault file (safe to commit).</summary>

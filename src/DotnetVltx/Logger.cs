@@ -1,7 +1,5 @@
 namespace DotnetVltx;
 
-// Port of src/core/logger.ts of https://github.com/brpvieira/vltx
-
 /// <summary>The levels of <see cref="Log"/>.</summary>
 public enum LogLevel {
     /// <summary>Every internal step.</summary>

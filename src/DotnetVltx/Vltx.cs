@@ -1,13 +1,9 @@
 using System.Collections;
-using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace DotnetVltx;
-
-// Port of src/core/vltx.ts and src/index.ts of https://github.com/brpvieira/vltx
 
 /// <summary>
 /// A vltx vault: secrets encrypted with RSA in a file that is safe to commit. The public key, in the vault
@@ -40,7 +36,7 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
     private const char ReferenceEnd = '}';
     private const string DefaultAlias = "vltx";
 
-    private static readonly ConcurrentDictionary<string, Vltx> s_vaults = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, Vltx> s_vaults = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, BaseEntry> _secrets = new(StringComparer.Ordinal);
     private readonly Logger _logger;
@@ -62,7 +58,12 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
             TryRead();
         }
 
-        Unlock(opts);
+        try {
+            Unlock(opts);
+        } catch {
+            Dispose();
+            throw;
+        }
     }
 
     /// <summary>The vault file.</summary>
@@ -89,7 +90,7 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
 
     /// <summary>
     /// The secret of a key as text, or an empty string for an unknown key: <c>var secret =
-    /// Vltx.Setup().TagFunction;</c> then <c>secret("DB_URL")</c>. (A tagged template in the original.)
+    /// Vltx.Setup().TagFunction;</c> then <c>secret("DB_URL")</c>.
     /// </summary>
     public Func<string, string> TagFunction => key =>
         string.IsNullOrEmpty(key) ? "" : DecryptString(key) ?? "";
@@ -197,8 +198,16 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
                     : throw new InvalidDataException($"Vault file has an invalid secret: {secret.Name}");
             }
 
-            SetPublicKey(Rsa.ParsePublicKey(publicKeyStr));
-            Load(entries);
+            // Both are read before the vault changes: a file that is not a vault leaves it as it was.
+            var key = Rsa.ParsePublicKey(publicKeyStr);
+            try {
+                Load(entries);
+            } catch {
+                key.Dispose();
+                throw;
+            }
+
+            SetPublicKey(key);
         } catch (Exception ex) when (ex is JsonException or FormatException or CryptographicException) {
             throw new InvalidDataException($"{filename} is not a vltx vault: {ex.Message}", ex);
         } catch (InvalidDataException ex) when (!ex.Message.StartsWith(filename, StringComparison.Ordinal)) {
@@ -222,13 +231,30 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
 
     /// <summary>Writes the vault file.</summary>
     /// <param name="filename">Default: <see cref="Filename"/>.</param>
+    /// <exception cref="InvalidOperationException">The vault has no public key.</exception>
     public Vltx Write(string? filename = null) {
         filename ??= Filename;
         if (string.IsNullOrEmpty(filename)) {
             throw new InvalidOperationException("No filename available");
         }
 
-        File.WriteAllText(filename, ToJson(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        if (!CanEncrypt) {
+            throw new InvalidOperationException("Public key is required to write the vault");
+        }
+
+        // Written aside and moved over the vault: a crash in the middle never leaves half a vault.
+        if (File.Exists(filename) && File.ResolveLinkTarget(filename, returnFinalTarget: true) is { } target) {
+            filename = target.FullName;
+        }
+
+        var temp = $"{filename}.{Guid.NewGuid():N}.tmp";
+        try {
+            File.WriteAllText(temp, ToJson(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            File.Move(temp, filename, overwrite: true);
+        } finally {
+            File.Delete(temp);
+        }
+
         return this;
     }
 
@@ -368,7 +394,7 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
     /// <exception cref="InvalidOperationException">The key exists, or the vault has no public key.</exception>
     public Vltx Set(string key, string value) {
         ThrowIfExists(key);
-        return DoSet(key, value);
+        return DoSet(key, Encrypt(value));
     }
 
     /// <summary>Adds an entry that is already encrypted. Refuses a key the vault already has.</summary>
@@ -379,7 +405,7 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
 
     /// <summary>Encrypts and adds or overwrites a secret.</summary>
     /// <exception cref="InvalidOperationException">The vault has no public key.</exception>
-    public Vltx Replace(string key, string value) => DoSet(key, value);
+    public Vltx Replace(string key, string value) => DoSet(key, Encrypt(value));
 
     /// <summary>The entries with their keys.</summary>
     public IEnumerable<KeyValuePair<string, BaseEntry>> Entries() => _secrets.ToList();
@@ -433,6 +459,7 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
     /// it does not exist; with a passphrase in the options, protected by it.
     /// </summary>
     /// <exception cref="ArgumentException">No private key in the options.</exception>
+    /// <exception cref="CryptographicException">The vault exists and the key is not its key.</exception>
     public static Vltx Init(string filename, VltxConfig privateKeyOpts, Logger? logger = null) {
         ArgumentException.ThrowIfNullOrEmpty(filename);
         ArgumentNullException.ThrowIfNull(privateKeyOpts);
@@ -454,6 +481,13 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
         }
 
         var v = new Vltx(privateKeyOpts with { Filename = filename, Logger = logger ?? privateKeyOpts.Logger });
+
+        // A vault that is already there keeps its secrets, so the key must be its key.
+        if (!v.KeyPairMatches) {
+            v.Dispose();
+            throw new CryptographicException("Private key does not match vault's public key");
+        }
+
         v.Write();
         logger?.Info?.Invoke($"Vault written to {filename}.");
         return v;
@@ -467,7 +501,7 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
         var v = new Vltx(opts);
         if (!string.IsNullOrEmpty(opts.Filename) && !v.Loaded) {
             v.Dispose();
-            throw new FileNotFoundException($"Unable to open vault. {opts.Filename} does not exist", opts.Filename);
+            throw NotFound(opts.Filename);
         }
 
         return v;
@@ -488,7 +522,7 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
         var v = new Vltx(new VltxConfig { Filename = opts.Filename, Logger = opts.Logger });
         if (!v.Loaded) {
             v.Dispose();
-            throw new FileNotFoundException($"Unable to open vault. {opts.Filename} does not exist", opts.Filename);
+            throw NotFound(opts.Filename);
         }
 
         return v;
@@ -513,8 +547,7 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
         var v = new Vltx(opts);
         try {
             if (!v.Loaded) {
-                throw new FileNotFoundException(
-                    $"Unable to open vault. {opts.Filename} does not exist", opts.Filename);
+                throw NotFound(opts.Filename);
             }
 
             if (!v.CanDecrypt) {
@@ -532,7 +565,7 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
         return v;
     }
 
-    // -- module (src/index.ts) ----------------------------------------------------------------------------
+    // -- setup --------------------------------------------------------------------------------------------
 
     /// <summary>
     /// The vault of the process: created on the first call and kept, so call it wherever a secret is needed.
@@ -546,19 +579,38 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
     /// </param>
     public static Vltx Setup(VltxConfig? args = null) {
         var alias = string.IsNullOrEmpty(args?.Alias) ? DefaultAlias : args.Alias;
-        return s_vaults.GetOrAdd(alias, _ => new Vltx(Env.GetConfig(args)));
+
+        lock (s_vaults) {
+            if (!s_vaults.TryGetValue(alias, out var v)) {
+                v = new Vltx(Env.GetConfig(args));
+                s_vaults[alias] = v;
+            }
+
+            return v;
+        }
     }
 
     /// <summary>
     /// Forgets a vault of <see cref="Setup"/>: the next call with the alias creates a new one. Returns the
     /// vault, or null.
     /// </summary>
-    public static Vltx? Remove(string alias) => s_vaults.TryRemove(alias, out var v) ? v : null;
+    public static Vltx? Remove(string alias) {
+        lock (s_vaults) {
+            return s_vaults.Remove(alias, out var v) ? v : null;
+        }
+    }
 
     /// <summary>Forgets every vault of <see cref="Setup"/> (for tests).</summary>
-    public static void ClearAll() => s_vaults.Clear();
+    public static void ClearAll() {
+        lock (s_vaults) {
+            s_vaults.Clear();
+        }
+    }
 
     // -- private ------------------------------------------------------------------------------------------
+
+    private static FileNotFoundException NotFound(string filename) =>
+        new($"Unable to open vault. {filename} does not exist", filename);
 
     private void ThrowIfExists(string key) {
         if (Has(key)) {
@@ -567,9 +619,8 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
         }
     }
 
-    // Encrypts value and stores it; uses LargeEntry for values over MaxSecretBytes.
-    private Vltx DoSet(string key, string value) {
-        ArgumentNullException.ThrowIfNull(key);
+    // A LargeEntry for values over MaxSecretBytes.
+    private BaseEntry Encrypt(string value) {
         ArgumentNullException.ThrowIfNull(value);
 
         if (_publicKey is null) {
@@ -578,7 +629,7 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
 
         BaseEntry entry = Encoding.UTF8.GetByteCount(value) > MaxSecretBytes ? new LargeEntry() : new SecretEntry();
         entry.SetRaw(_publicKey, value);
-        return DoSet(key, entry);
+        return entry;
     }
 
     private Vltx DoSet(string key, BaseEntry entry) {
@@ -605,6 +656,22 @@ public sealed class Vltx : IEnumerable<KeyValuePair<string, BaseEntry>>, IDispos
     }
 
     // As JSON.stringify: only what JSON needs is escaped ("+" and "/" of base64 stay as they are).
-    private static string JsonString(string value) =>
-        "\"" + JsonEncodedText.Encode(value, JavaScriptEncoder.UnsafeRelaxedJsonEscaping) + "\"";
+    private static string JsonString(string value) {
+        var json = new StringBuilder("\"");
+        foreach (var c in value) {
+            json.Append(c switch {
+                '"' => "\\\"",
+                '\\' => "\\\\",
+                '\b' => "\\b",
+                '\f' => "\\f",
+                '\n' => "\\n",
+                '\r' => "\\r",
+                '\t' => "\\t",
+                < ' ' => $"\\u{(int) c:x4}",
+                _ => c.ToString(),
+            });
+        }
+
+        return json.Append('"').ToString();
+    }
 }

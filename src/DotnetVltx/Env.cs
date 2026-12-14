@@ -1,7 +1,5 @@
 namespace DotnetVltx;
 
-// Port of src/core/env.ts of https://github.com/brpvieira/vltx
-
 /// <summary>The options of a vault from the environment, as the vltx CLI reads them.</summary>
 public static class Env {
     /// <summary>The variable with the path of the vault file.</summary>
